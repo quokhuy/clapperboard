@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Clapperboard">
+<link rel="apple-touch-icon" href="logo.png">
+<title>Clapperboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#000;color:#fff;font-family:-apple-system,'SF Pro Display',sans-serif;min-height:100vh;overflow-x:hidden;}
+
+.app{display:flex;flex-direction:column;min-height:100vh;background:#000;}
+.header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 10px;border-bottom:1px solid #222;flex-shrink:0;}
+.logo-area{display:flex;align-items:center;}
+.logo-img{height:36px;width:auto;object-fit:contain;}
+
+.header-actions{display:flex;gap:10px;align-items:center;}
+.icon-btn{width:40px;height:40px;border-radius:10px;background:#1a1a1a;border:1px solid #333;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s;}
+.icon-btn:hover{background:#2a2a2a;}
+.icon-btn svg{width:20px;height:20px;fill:#aaa;}
+.clock-pill{background:#111;border:1px solid #2a2a2a;border-radius:20px;padding:6px 14px;font-size:13px;font-weight:500;color:#888;letter-spacing:1px;font-variant-numeric:tabular-nums;}
+
+.main{flex:1;display:flex;gap:0;overflow:hidden;}
+
+.clap-panel{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;min-width:0;}
+.clap-board{width:100%;max-width:640px;background:#111;border-radius:16px;border:1.5px solid #2a2a2a;overflow:hidden;}
+
+.arm-wrapper{position:relative;overflow:hidden;height:60px;}
+.arm{height:60px;background:repeating-linear-gradient(45deg,#1c1c1c 0px,#1c1c1c 16px,#e8e8e8 16px,#e8e8e8 32px);transform-origin:top center;transition:transform .08s ease;}
+.arm-pivot-line{height:4px;background:#ed0046;}
+
+.board-header{text-align:center;padding:12px 20px 10px;border-bottom:1px solid #222;background:#0d0d0d;}
+.prod-title{font-size:clamp(14px,2.5vw,22px);font-weight:800;letter-spacing:3px;color:#fff;text-transform:uppercase;}
+.studio-sub{font-size:11px;letter-spacing:3px;color:#666;margin-top:3px;text-transform:uppercase;}
+
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid #222;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid #222;}
+.cell{padding:10px 16px;border-right:1px solid #1e1e1e;}
+.cell:last-child{border-right:none;}
+.cell.span2{grid-column:span 2;}
+.cell-lbl{font-size:9px;color:#ed0046;letter-spacing:2px;font-weight:700;text-transform:uppercase;margin-bottom:4px;}
+.cell-val{font-size:clamp(14px,2vw,18px);color:#fff;font-weight:600;min-height:22px;}
+.cell-val.big{font-size:clamp(18px,3vw,28px);color:#fff;font-weight:800;letter-spacing:1px;}
+
+.info-row{display:flex;padding:9px 16px;border-bottom:1px solid #1a1a1a;align-items:center;gap:12px;}
+.info-row:last-child{border-bottom:none;}
+.info-lbl{font-size:9px;color:#ed0046;letter-spacing:2px;font-weight:700;width:88px;flex-shrink:0;text-transform:uppercase;}
+.info-val{font-size:13px;color:#ddd;flex:1;}
+
+.ctrl-panel{width:280px;flex-shrink:0;background:#0a0a0a;border-left:1px solid #1e1e1e;display:flex;flex-direction:column;padding:20px 16px;gap:16px;overflow-y:auto;}
+.ctrl-section{}
+.ctrl-title{font-size:9px;color:#555;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;font-weight:600;}
+
+.take-display{text-align:center;margin-bottom:12px;}
+.take-big{font-size:64px;font-weight:800;color:#ed0046;line-height:1;font-variant-numeric:tabular-nums;}
+.cell-edit{width:100%;background:transparent;border:none;outline:none;font-size:clamp(18px,3vw,28px);color:#fff;font-weight:800;letter-spacing:1px;font-family:inherit;caret-color:#ed0046;}
+.take-lbl{font-size:10px;color:#555;letter-spacing:2px;text-transform:uppercase;margin-top:2px;}
+
+.btn-row{display:flex;gap:8px;}
+.btn{flex:1;height:44px;border-radius:12px;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s;letter-spacing:.3px;}
+.btn:active{transform:scale(.97);}
+.btn-red{background:#ed0046;color:#fff;}
+.btn-dark{background:#1a1a1a;color:#fff;border:1px solid #333;}
+.btn-outline{background:transparent;color:#ed0046;border:1.5px solid #ed0046;}
+
+.take-stepper{display:flex;align-items:center;gap:8px;}
+.step-btn{width:44px;height:44px;border-radius:12px;background:#1a1a1a;border:1px solid #333;color:#fff;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.step-btn:hover{background:#2a2a2a;}
+.step-num{flex:1;text-align:center;font-size:36px;font-weight:700;color:#ed0046;}
+
+.divider{height:1px;background:#1a1a1a;}
+.spacer{flex:1;}
+.scene-badge{display:flex;align-items:center;justify-content:center;gap:8px;background:#1a1a1a;border-radius:12px;padding:10px;border:1px solid #2a2a2a;}
+.scene-badge span{font-size:13px;color:#777;}
+.scene-badge strong{font-size:20px;color:#fff;font-weight:700;}
+
+.overlay{display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.75);z-index:50;align-items:flex-end;justify-content:center;}
+.overlay.open{display:flex;}
+.settings-sheet{background:#0f0f0f;border:1px solid #2a2a2a;border-radius:24px 24px 0 0;width:100%;max-width:600px;padding:20px 24px 40px;max-height:90vh;overflow-y:auto;}
+.sheet-handle{width:40px;height:4px;background:#333;border-radius:2px;margin:0 auto 18px;}
+.sheet-title{font-size:16px;font-weight:700;color:#fff;margin-bottom:16px;letter-spacing:.5px;}
+.field-group{margin-bottom:12px;}
+.field-label{font-size:10px;color:#ed0046;letter-spacing:2px;text-transform:uppercase;margin-bottom:5px;font-weight:600;}
+.field-input{width:100%;background:#1a1a1a;border:1px solid #2e2e2e;border-radius:10px;padding:10px 14px;color:#fff;font-size:14px;outline:none;transition:border-color .15s;}
+.field-input:focus{border-color:#ed0046;}
+.fields-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.sheet-close{width:100%;height:48px;background:#ed0046;border:none;border-radius:14px;color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-top:18px;letter-spacing:.5px;}
+
+@media (max-width: 700px) {
+  .ctrl-panel{display:none;}
+  .clap-panel{padding:12px;}
+  .mobile-controls{display:flex !important;}
+}
+.mobile-controls{display:none;padding:12px 16px 24px;gap:10px;background:#000;border-top:1px solid #1e1e1e;flex-shrink:0;}
+.mobile-take{flex:0 0 auto;display:flex;align-items:center;gap:6px;background:#111;border:1px solid #222;border-radius:14px;padding:4px 10px;}
+.mobile-take .step-btn{width:36px;height:36px;font-size:18px;}
+.mobile-take .step-num{font-size:28px;min-width:36px;}
+
+@media (min-width:701px){
+  .overlay{position:fixed;}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <div class="header">
+    <div class="logo-area">
+      <img class="logo-img" id="logoImg" src="logo.png" alt="quokhuy">
+    </div>
+    <div class="header-actions">
+      <div class="clock-pill" id="clockPill">00:00:00</div>
+      <div class="icon-btn" onclick="openSettings()" title="Cài đặt">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96a7.02 7.02 0 00-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.37 1.04.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.57 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="clap-panel">
+      <div class="clap-board">
+        <div class="arm-wrapper">
+          <div class="arm" id="armEl"></div>
+        </div>
+        <div class="arm-pivot-line"></div>
+        <div class="board-header">
+          <div class="prod-title" id="dProd">UNTITLED PROJECT</div>
+          <div class="studio-sub" id="dStudio">Quokhuy Production</div>
+        </div>
+        <div class="grid3">
+          <div class="cell"><div class="cell-lbl">Scene</div><input class="cell-edit" id="dScene" value="01" oninput="sceneInput(this)"></div>
+          <div class="cell"><div class="cell-lbl">Take</div><div class="cell-val big" id="dTake">01</div></div>
+          <div class="cell"><div class="cell-lbl">Roll</div><div class="cell-val" id="dRoll">A</div></div>
+        </div>
+        <div class="grid2">
+          <div class="cell span2" style="border-right:none;display:flex;gap:24px;">
+            <div style="flex:1"><div class="cell-lbl">Date</div><div class="cell-val" id="dDate">—</div></div>
+            <div style="flex:1"><div class="cell-lbl">Sound</div><div class="cell-val" id="dSound">MOS</div></div>
+          </div>
+        </div>
+        <div class="info-row"><div class="info-lbl">Director</div><div class="info-val" id="dDir">—</div></div>
+        <div class="info-row"><div class="info-lbl">Camera</div><div class="info-val" id="dCam">—</div></div>
+        <div class="info-row"><div class="info-lbl">Prod. Co.</div><div class="info-val" id="dProdco">—</div></div>
+        <div class="info-row"><div class="info-lbl">Format</div><div class="info-val" id="dFormat">—</div></div>
+        <div class="info-row"><div class="info-lbl">Lens</div><div class="info-val" id="dLens">—</div></div>
+        <div class="info-row" style="border-bottom:none;"><div class="info-lbl">Note</div><div class="info-val" id="dNote">—</div></div>
+      </div>
+    </div>
+
+    <div class="ctrl-panel">
+      <div class="ctrl-section">
+        <div class="ctrl-title">Take hiện tại</div>
+        <div class="take-display">
+          <div class="take-big" id="ctrlTake">1</div>
+          <div class="take-lbl">TAKE</div>
+        </div>
+        <div class="take-stepper" style="margin-bottom:10px;">
+          <div class="step-btn" onclick="chgTake(-1)">−</div>
+          <div class="step-num" id="ctrlTakeNum">1</div>
+          <div class="step-btn" onclick="chgTake(1)">+</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="ctrl-section">
+        <div class="ctrl-title">Scene</div>
+        <div class="scene-badge">
+          <span>Scene</span>
+          <strong id="ctrlScene">1</strong>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="ctrl-section">
+        <div class="btn-row">
+          <button class="btn btn-dark" onclick="nextScene()">Next Scene</button>
+          <button class="btn btn-outline" onclick="resetTake()">Reset Take</button>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn btn-red" style="height:56px;font-size:16px;letter-spacing:1px;" onclick="doClap()">CLAP!</button>
+    </div>
+  </div>
+
+  <div class="mobile-controls">
+    <div class="mobile-take">
+      <div class="step-btn" onclick="chgTake(-1)">−</div>
+      <div class="step-num" id="mTake">1</div>
+      <div class="step-btn" onclick="chgTake(1)">+</div>
+    </div>
+    <button class="btn btn-dark" style="flex:1;height:48px;" onclick="nextScene()">Next Scene</button>
+    <button class="btn btn-red" style="flex:1.4;height:48px;font-size:15px;" onclick="doClap()">CLAP!</button>
+  </div>
+
+</div>
+
+<div class="overlay" id="overlay" onclick="overlayClick(event)">
+  <div class="settings-sheet" id="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Cài đặt thông tin</div>
+    <div class="fields-grid">
+      <div class="field-group">
+        <div class="field-label">Production</div>
+        <input class="field-input" id="iProd" value="UNTITLED PROJECT" oninput="syncAll()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Studio</div>
+        <input class="field-input" id="iStudio" value="Quokhuy Production" oninput="syncAll()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Director</div>
+        <input class="field-input" id="iDir" placeholder="Tên đạo diễn" oninput="syncAll()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Camera Op.</div>
+        <input class="field-input" id="iCam" placeholder="Cameraman" oninput="syncAll()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Prod. Company</div>
+        <input class="field-input" id="iProdco" placeholder="Công ty sản xuất" oninput="syncAll()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Roll</div>
+        <input class="field-input" id="iRoll" value="A" oninput="syncAll()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Sound</div>
+        <input class="field-input" id="iSound" value="MOS" oninput="syncAll()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Format / Camera</div>
+        <input class="field-input" id="iFormat" placeholder="vd. ARRI ALEXA 4K" oninput="syncAll()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Lens</div>
+        <input class="field-input" id="iLens" placeholder="vd. 35mm T1.4" oninput="syncAll()">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Scene (bắt đầu)</div>
+        <input class="field-input" id="iScene" type="number" min="1" value="1" oninput="overrideScene()">
+      </div>
+    </div>
+    <div class="field-group">
+      <div class="field-label">Ghi chú</div>
+      <input class="field-input" id="iNote" placeholder="INT / EXT / Day / Night..." oninput="syncAll()">
+    </div>
+    <button class="sheet-close" onclick="closeSettings()">Xong</button>
+  </div>
+</div>
+
+<script>
+let take=1, scene=1;
+
+function pad(n){return String(n).padStart(2,'0');}
+function v(id,fb){const el=document.getElementById(id);const val=el?el.value.trim():'';return val||fb;}
+
+function sceneInput(el){
+  const val=parseInt(el.value)||1;
+  scene=Math.max(1,val);
+  document.getElementById('ctrlScene').textContent=scene;
+  document.getElementById('iScene').value=scene;
+}
+
+function syncAll(){
+  document.getElementById('dProd').textContent=(v('iProd','')||'UNTITLED PROJECT').toUpperCase();
+  document.getElementById('dStudio').textContent=(v('iStudio','')||'').toUpperCase();
+  document.getElementById('dDir').textContent=v('iDir','')||'—';
+  document.getElementById('dCam').textContent=v('iCam','')||'—';
+  document.getElementById('dProdco').textContent=v('iProdco','')||'—';
+  document.getElementById('dRoll').textContent=v('iRoll','A');
+  document.getElementById('dSound').textContent=v('iSound','MOS');
+  document.getElementById('dFormat').textContent=v('iFormat','')||'—';
+  document.getElementById('dLens').textContent=v('iLens','')||'—';
+  document.getElementById('dNote').textContent=v('iNote','')||'—';
+  document.getElementById('dScene').value=pad(scene);
+  document.getElementById('dTake').textContent=pad(take);
+  document.getElementById('ctrlTake').textContent=take;
+  document.getElementById('ctrlTakeNum').textContent=take;
+  document.getElementById('ctrlScene').textContent=scene;
+  const mTake=document.getElementById('mTake');
+  if(mTake)mTake.textContent=take;
+}
+
+function updateDateTime(){
+  const now=new Date();
+  document.getElementById('dDate').textContent=now.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'});
+  document.getElementById('clockPill').textContent=now.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+
+function chgTake(d){take=Math.max(1,take+d);syncAll();}
+function resetTake(){take=1;syncAll();}
+function nextScene(){scene++;take=1;syncAll();}
+
+function doClap(){
+  const arm=document.getElementById('armEl');
+  arm.style.transform='scaleY(0.45)';
+  setTimeout(()=>{arm.style.transform='';},110);
+  take++;
+  syncAll();
+}
+
+function overrideScene(){
+  const val=parseInt(document.getElementById('iScene').value)||1;
+  scene=Math.max(1,val);
+  syncAll();
+}
+
+function openSettings(){document.getElementById('overlay').classList.add('open');}
+function closeSettings(){document.getElementById('overlay').classList.remove('open');}
+function overlayClick(e){if(e.target===document.getElementById('overlay'))closeSettings();}
+
+setInterval(updateDateTime,1000);
+updateDateTime();
+syncAll();
+</script>
+</body>
+</html>
